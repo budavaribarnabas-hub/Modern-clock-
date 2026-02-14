@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<title>HUD Clock</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Orbitron', sans-serif;
+}
+
+body {
+    background: #0b0b0b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: white;
+}
+
+.panel {
+    width: 900px;
+    height: 320px;
+    background: radial-gradient(circle at bottom, #00ffff22, #000);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 50px #00ffff33;
+}
+
+.top {
+    display: flex;
+    width: 100%;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.date {
+    text-align: left;
+}
+
+.day { font-size: 20px; opacity: 0.6; }
+.full-date { font-size: 28px; margin-top: 10px; }
+
+.clock-container {
+    position: relative;
+    width: 220px;
+    height: 220px;
+}
+
+svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+}
+
+circle {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+}
+
+.bg {
+    stroke: #222;
+}
+
+.progress {
+    stroke: cyan;
+    stroke-dasharray: 628;
+    stroke-dashoffset: 628;
+    filter: drop-shadow(0 0 10px cyan);
+    transition: stroke-dashoffset 0.05s linear;
+}
+
+.time {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 34px;
+    font-weight: bold;
+}
+
+.modes {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+}
+
+button {
+    background: black;
+    border: 1px solid cyan;
+    color: cyan;
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: cyan;
+    color: black;
+    box-shadow: 0 0 10px cyan;
+}
+
+.controls {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+}
+
+.hidden { display: none; }
+
+input {
+    background: black;
+    border: 1px solid cyan;
+    color: cyan;
+    padding: 8px;
+    border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+
+    <div class="top">
+        <div class="date">
+            <div class="day" id="day">--</div>
+            <div class="full-date" id="date">--</div>
+        </div>
+
+        <div class="clock-container">
+            <svg width="220" height="220">
+                <circle class="bg" cx="110" cy="110" r="100"/>
+                <circle class="progress" id="progress" cx="110" cy="110" r="100"/>
+            </svg>
+            <div class="time" id="display">00:00</div>
+        </div>
+    </div>
+
+    <div class="modes">
+        <button onclick="setMode('clock')">🕒 Óra</button>
+        <button onclick="setMode('stopwatch')">⏱ Stopper</button>
+        <button onclick="setMode('alarm')">⏰ Ébresztő</button>
+    </div>
+
+    <!-- STOPPER -->
+    <div class="controls hidden" id="stopwatchControls">
+        <button onclick="startSW()">▶</button>
+        <button onclick="stopSW()">⏹</button>
+        <button onclick="resetSW()">⟲</button>
+    </div>
+
+    <!-- ALARM -->
+    <div class="controls hidden" id="alarmControls">
+        <input type="time" id="alarmInput">
+        <button onclick="setAlarm()">Set</button>
+    </div>
+
+</div>
+
+<script>
+const display = document.getElementById("display");
+const progress = document.getElementById("progress");
+const dayEl = document.getElementById("day");
+const dateEl = document.getElementById("date");
+
+const circumference = 2 * Math.PI * 100;
+
+let mode = "clock";
+let swInterval;
+let swTime = 0;
+let alarmTime = null;
+
+function setMode(newMode) {
+    mode = newMode;
+
+    document.getElementById("stopwatchControls").classList.add("hidden");
+    document.getElementById("alarmControls").classList.add("hidden");
+
+    if (mode === "stopwatch")
+        document.getElementById("stopwatchControls").classList.remove("hidden");
+
+    if (mode === "alarm")
+        document.getElementById("alarmControls").classList.remove("hidden");
+
+    if (mode === "clock") updateClock();
+}
+
+function updateClock() {
+    if (mode !== "clock") return;
+
+    const now = new Date();
+    const h = now.getHours().toString().padStart(2, "0");
+    const m = now.getMinutes().toString().padStart(2, "0");
+    const s = now.getSeconds();
+    const ms = now.getMilliseconds();
+
+    display.textContent = `${h}:${m}`;
+
+    const percent = (s * 1000 + ms) / 60000;
+    const offset = circumference * (1 - percent);
+    progress.style.strokeDashoffset = offset;
+
+    const days = ["Vasárnap","Hétfő","Kedd","Szerda","Csütörtök","Péntek","Szombat"];
+    const months = ["Január","Február","Március","Április","Május","Június",
+                    "Július","Augusztus","Szeptember","Október","November","December"];
+
+    dayEl.textContent = days[now.getDay()];
+    dateEl.textContent = `${months[now.getMonth()]} ${now.getDate()}`;
+
+    if (alarmTime === `${h}:${m}`) {
+        alert("
+
+ÉBRESZTŐ!");
+        alarmTime = null;
+    }
+
+    requestAnimationFrame(updateClock);
+}
+
+updateClock();
+
+
+// STOPPER (milliszekundum)
+function startSW() {
+    if (swInterval) return;
+
+    const start = Date.now() - swTime;
+
+    swInterval = setInterval(() => {
+        swTime = Date.now() - start;
+
+        const ms = (swTime % 1000).toString().padStart(3, "0");
+        const sec = Math.floor(swTime / 1000) % 60;
+        const min = Math.floor(swTime / 60000);
+
+        display.textContent =
+            `${min.toString().padStart(2,"0")}:` +
+            `${sec.toString().padStart(2,"0")}.` +
+            `${ms}`;
+
+        const percent = (swTime % 60000) / 60000;
+        progress.style.strokeDashoffset = circumference * (1 - percent);
+
+    }, 10);
+}
+
+function stopSW() {
+    clearInterval(swInterval);
+    swInterval = null;
+}
+
+function resetSW() {
+    stopSW();
+    swTime = 0;
+    display.textContent = "00:00.000";
+    progress.style.strokeDashoffset = circumference;
+}
+
+
+// ALARM
+function setAlarm() {
+    const val = document.getElementById("alarmInput").value;
+    if (val) {
+        alarmTime = val;
+        alert("Ébresztő beállítva: " + val);
+    }
+}
+</script>
+
+</body>
+</html>
